@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TOOLTIPPOP – Smart Banking Tooltip & Popover System</title>
+  
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --primary: #0f4c81;
+      --primary-hover: #0a355c;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --tooltip-bg: #1e293b;
+      --tooltip-text: #ffffff;
+      --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 60px 20px;
+      min-height: 120vh;
+    }
+
+    .app-header {
+      max-width: 900px;
+      margin: 0 auto 24px;
+      text-align: center;
+    }
+
+    .badge {
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.75rem;
+      padding: 3px 8px;
+      border-radius: 4px;
+      vertical-align: middle;
+    }
+
+    kbd {
+      background: #e2e8f0;
+      border: 1px solid #cbd5e1;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 0.85em;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      display: grid;
+      gap: 24px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 24px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    }
+
+    .card h2 {
+      font-size: 1.2rem;
+      margin-bottom: 16px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: -10px;
+      margin-bottom: 14px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .stat-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      background: #f8fafc;
+    }
+
+    .label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .value {
+      font-size: 1.35rem;
+      color: var(--primary);
+    }
+
+    .info-icon {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1px solid var(--primary);
+      background: #e0f2fe;
+      color: var(--primary);
+      font-weight: bold;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+
+    .info-icon:focus,
+    .term:focus,
+    .edge-btn:focus,
+    .btn-primary:focus,
+    .btn-secondary:focus {
+      outline: 2px solid #2563eb;
+      outline-offset: 2px;
+    }
+
+    /* Scrollable Container */
+    .scroll-container {
+      height: 180px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 14px;
+      background: #f8fafc;
+    }
+
+    .ledger-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 0;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .ledger-row:last-child {
+      border-bottom: none;
+    }
+
+    .term {
+      color: var(--primary);
+      text-decoration: underline dotted;
+      cursor: help;
+      font-weight: 500;
+    }
+
+    .amount {
+      font-weight: 600;
+    }
+
+    .amount.positive {
+      color: #15803d;
+    }
+
+    /* Buttons & Corner Elements */
+    .popover-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .btn-primary, .btn-secondary {
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .edge-btn {
+      position: fixed;
+      z-index: 100;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .top-left { top: 8px; left: 8px; }
+    .top-right { top: 8px; right: 8px; }
+    .bottom-left { bottom: 8px; left: 8px; }
+    .bottom-right { bottom: 8px; right: 8px; }
+
+    /* Shared Tooltip Styles */
+    .tooltip {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 9999;
+      max-width: 260px;
+      background: var(--tooltip-bg);
+      color: var(--tooltip-text);
+      font-size: 0.85rem;
+      padding: 8px 12px;
+      border-radius: 6px;
+      box-shadow: var(--shadow);
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.15s ease;
+    }
+
+    .tooltip.visible {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .tooltip-arrow {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      background: var(--tooltip-bg);
+      transform: rotate(45deg);
+    }
+
+    /* Shared Popover Styles */
+    .popover {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 10000;
+      width: 300px;
+      max-width: calc(100vw - 16px);
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+
+    .popover[hidden] {
+      display: none;
+    }
+
+    .popover-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 6px;
+    }
+
+    .popover-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .popover-close {
+      background: none;
+      border: none;
+      font-size: 1.3rem;
+      line-height: 1;
+      cursor: pointer;
+      color: var(--muted);
+    }
+
+    .popover-body p {
+      font-size: 0.88rem;
+      margin-bottom: 10px;
+    }
+
+    .popover-body a {
+      font-size: 0.85rem;
+      color: var(--primary);
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .popover-arrow {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      border-top: 1px solid var(--border);
+    }
+    
+  </style>
+</head>
+<body>
+  <button class="edge-btn top-left" 
+          data-tooltip="Your routing number identifies your specific financial institution in domestic transfers." 
+          data-placement="top">
+  </button>
+
+  <button class="edge-btn top-right" 
+          data-tooltip="IBAN stands for International Bank Account Number, used for cross-border payments." 
+          data-placement="right">
+  
+  </button>
+
+  <header class="app-header">
+    <h1>ApexBank <span class="badge">Dashboard</span></h1>
+    <p>Hover or <kbd>Tab</kbd> onto banking terms for smart tooltips, or click buttons for interactive popovers.</p>
+  </header>
+
+  <main class="container">
+  
+    <section class="card">
+      <h2>Account Overview</h2>
+      <div class="grid">
+        <div class="stat-box">
+          <span class="label">
+            Available Balance
+            <button type="button" class="info-icon" 
+                    data-tooltip="Funds immediately available for withdrawal or debit card purchases." 
+                    data-placement="top" aria-label="Available Balance Info">?</button>
+          </span>
+          <strong class="value">$24,850.00</strong>
+        </div>
+
+        <div class="stat-box">
+          <span class="label">
+            APY Rate
+            <button type="button" class="info-icon" 
+                    data-tooltip="Annual Percentage Yield reflects the real rate of return earned on an investment, taking into account compounding interest." 
+                    data-placement="bottom" aria-label="APY Info">?</button>
+          </span>
+          <strong class="value">4.35%</strong>
+        </div>
+
+        <div class="stat-box">
+          <span class="label">
+            Escrow Hold
+            <button type="button" class="info-icon" 
+                    data-tooltip="Funds held by a third party on behalf of transacting parties until conditions are met." 
+                    data-placement="left" aria-label="Escrow Info">?</button>
+          </span>
+          <strong class="value">$1,200.00</strong>
+        </div>
+
+        <div class="stat-box">
+          <span class="label">
+            Overdraft Protection
+            <button type="button" class="info-icon" 
+                    data-tooltip="Automatically transfers funds from a linked savings account to cover transactions exceeding your checking balance." 
+                    data-placement="right" aria-label="Overdraft Info">?</button>
+          </span>
+          <strong class="value">Active</strong>
+        </div>
+      </div>
+
+      
+      <div class="popover-controls">
+        <button type="button" class="btn-primary" 
+                data-popover-title="Wire Transfer Fee Breakdown"
+                data-popover-content="Domestic incoming wires are free. Domestic outgoing wires cost $15. International outgoing wires cost $35."
+                data-popover-link="https://example.com/fee-schedule"
+                data-placement="bottom">
+          View Wire Fee Schedule (Popover)
+        </button>
+
+        <button type="button" class="btn-secondary" 
+                data-popover-title="Two-Factor Authentication (2FA)"
+                data-popover-content="Hardware security keys and authenticator apps provide stronger protection than SMS codes."
+                data-popover-link="https://example.com/security"
+                data-placement="top">
+          Security Advisory (Popover)
+        </button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Recent Ledger Transactions (Scrollable Container Test)</h2>
+      <p class="subtitle">Scroll inside this box to verify clipping prevention and auto-hide behavior.</p>
+      
+      <div class="scroll-container" id="ledgerScroll">
+        <div class="ledger-row">
+          <span>ACH Direct Deposit</span>
+          <span class="term" data-tooltip="Automated Clearing House network batch-processed electronic funds transfer." data-placement="top">ACH Info</span>
+          <span class="amount positive">+$3,200.00</span>
+        </div>
+        <div class="ledger-row">
+          <span>SWIFT International Transfer</span>
+          <span class="term" data-tooltip="Society for Worldwide Interbank Financial Telecommunication network code." data-placement="left">SWIFT Info</span>
+          <span class="amount">-$450.00</span>
+        </div>
+        <div class="ledger-row">
+          <span>SEPA Credit Transfer</span>
+          <span class="term" data-tooltip="Single Euro Payments Area cashless payment across European countries." data-placement="right">SEPA Info</span>
+          <span class="amount">-$120.00</span>
+        </div>
+        <div class="ledger-row">
+          <span>FICO Score Update</span>
+          <span class="term" data-tooltip="Credit score calculated using software developed by Fair Isaac Corporation." data-placement="bottom">FICO Info</span>
+          <span class="amount">785 pts</span>
+        </div>
+        <div class="ledger-row">
+          <span>Treasury Bill Maturity</span>
+          <span class="term" data-tooltip="Short-term U.S. government debt obligation backed by the Treasury Department." data-placement="top">T-Bill Info</span>
+          <span class="amount positive">+$5,000.00</span>
+        </div>
+        <div class="ledger-row">
+          <span>Amortization Adjustment</span>
+          <span class="term" data-tooltip="Gradual write-off of a loan balance through scheduled principal and interest payments." data-placement="bottom">Amortization Info</span>
+          <span class="amount">-$890.00</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <button class="edge-btn bottom-left" 
+          data-tooltip="FDIC insures deposits up to $250,000 per depositor, per insured bank." 
+          data-placement="bottom">
+    Bottom-Left Edge (Prefers Bottom)
+  </button>
+
+  <button class="edge-btn bottom-right" 
+          data-tooltip="APR represents the annual cost of a loan including fees, expressed as a percentage." 
+          data-placement="left">
+    Bottom-Right Edge (Prefers Left)
+  </button>
+
+  <div id="shared-tooltip" role="tooltip" class="tooltip" aria-hidden="true">
+    <div class="tooltip-content"></div>
+    <div class="tooltip-arrow"></div>
+  </div>
+
+  
+  <div id="shared-popover" role="dialog" aria-modal="false" class="popover" hidden>
+    <div class="popover-header">
+      <h3 id="popover-title" class="popover-title"></h3>
+      <button type="button" id="popover-close" class="popover-close" aria-label="Close popover">&times;</button>
+    </div>
+    <div class="popover-body">
+      <p id="popover-text"></p>
+      <a id="popover-link" href="#" target="_blank" rel="noopener noreferrer">Learn more &rarr;</a>
+    </div>
+    <div class="popover-arrow"></div>
+  </div>
+
+  <script src="jss.js"></script>
+</body>
+</html>
